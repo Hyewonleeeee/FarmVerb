@@ -49,6 +49,7 @@ import {
 import { createBrowserSupabaseClient } from '@/lib/supabase/client';
 import {
   DEFAULT_PLUGIN_SECTION,
+  HOME_PLUGIN_CATALOG_ID,
   type PluginSectionKey,
   type RouteKey,
   buildRouteHref,
@@ -2631,7 +2632,12 @@ export default function FarmVerbSite() {
               </article>
             </section>
 
-            <section className="home-showcase" aria-label="Featured FarmVerb products">
+            <section
+              id={HOME_PLUGIN_CATALOG_ID}
+              className="home-showcase"
+              aria-label="Featured FarmVerb products"
+              tabIndex={-1}
+            >
               <div className="home-showcase-head">
                 <p className="section-overline">Featured Products</p>
                 <h2 className="home-showcase-title">Warm tools for modern sound.</h2>

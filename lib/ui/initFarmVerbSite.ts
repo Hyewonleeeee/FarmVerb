@@ -1,5 +1,6 @@
 import {
   DEFAULT_PLUGIN_SECTION,
+  HOME_PLUGIN_CATALOG_ID,
   ROUTES,
   THEME_BY_ROUTE,
   type PluginSectionKey,
@@ -13,10 +14,12 @@ import {
 
 type SwitchOptions = {
   fromHistory?: boolean;
+  hash?: string;
   pluginSection?: PluginSectionKey;
 };
 
 const PAGE_TRANSITION_OUT_MS = 140;
+const HOME_PLUGIN_CATALOG_HASH = `#${HOME_PLUGIN_CATALOG_ID}`;
 
 type Source = {
   nx: number;
@@ -558,6 +561,7 @@ export function initFarmVerbSite() {
   let transitionTimer: number | null = null;
   let transitionFrame: number | null = null;
   let transitionRevealFrame: number | null = null;
+  let routeScrollFrame: number | null = null;
   let lastWindowPointerX = window.innerWidth * 0.5;
   let lastWindowPointerY = window.innerHeight * 0.5;
 
@@ -617,6 +621,11 @@ export function initFarmVerbSite() {
   };
 
   const clearRouteTransition = () => {
+    if (routeScrollFrame !== null) {
+      window.cancelAnimationFrame(routeScrollFrame);
+      routeScrollFrame = null;
+    }
+
     if (transitionTimer !== null) {
       window.clearTimeout(transitionTimer);
       transitionTimer = null;
@@ -667,18 +676,42 @@ export function initFarmVerbSite() {
     const nextRoute = normalizeRouteKey(route);
     const nextPluginSection = nextRoute === 'plugins' ? normalizePluginSectionKey(options.pluginSection) : DEFAULT_PLUGIN_SECTION;
     const { fromHistory = false } = options;
-    const nextHref = buildRouteHref(nextRoute, nextPluginSection);
+    const showHomeCatalog = nextRoute === 'home' && options.hash === HOME_PLUGIN_CATALOG_HASH;
+    const nextHref = buildRouteHref(nextRoute, nextPluginSection) + (showHomeCatalog ? HOME_PLUGIN_CATALOG_HASH : '');
     const sameRoute = nextRoute === activeRoute;
     const sameSection = nextPluginSection === activePluginSection;
 
+    const updateLocation = () => {
+      const { pathname, search, hash } = window.location;
+      if (fromHistory || `${pathname}${search}${hash}` === nextHref) return;
+
+      if (sameRoute && sameSection && !showHomeCatalog && hash !== HOME_PLUGIN_CATALOG_HASH) {
+        history.replaceState(null, '', nextHref);
+      } else {
+        history.pushState(null, '', nextHref);
+      }
+    };
+
+    const scrollToDestination = () => {
+      if (!showHomeCatalog) {
+        resetRouteScroll(nextRoute);
+        return;
+      }
+
+      routeScrollFrame = window.requestAnimationFrame(() => {
+        routeScrollFrame = null;
+        const catalog = document.getElementById(HOME_PLUGIN_CATALOG_ID);
+        if (!fromHistory) catalog?.focus({ preventScroll: true });
+        catalog?.scrollIntoView({ block: 'start' });
+      });
+    };
+
     if (sameRoute && sameSection) {
       clearRouteTransition();
-      resetRouteScroll(nextRoute);
+      scrollToDestination();
       updateNavState(nextRoute);
       updateTitle(nextRoute);
-      if (!fromHistory && `${window.location.pathname}${window.location.search}` !== nextHref) {
-        history.replaceState(null, '', nextHref);
-      }
+      updateLocation();
       notifyRouteChange(nextRoute, nextPluginSection);
       return;
     }
@@ -706,7 +739,7 @@ export function initFarmVerbSite() {
       }
       nextPage.classList.add('is-active');
       nextPage.setAttribute('aria-hidden', 'false');
-      resetRouteScroll(nextRoute);
+      scrollToDestination();
 
       activeRoute = nextRoute;
       activePluginSection = nextPluginSection;
@@ -715,9 +748,7 @@ export function initFarmVerbSite() {
       syncRouteChrome(nextRoute, nextPluginSection);
       notifyRouteChange(nextRoute, nextPluginSection);
 
-      if (!fromHistory && `${window.location.pathname}${window.location.search}` !== nextHref) {
-        history.pushState(null, '', nextHref);
-      }
+      updateLocation();
 
       if (animateEntrance) {
         revealRoutePage(nextPage);
@@ -748,21 +779,27 @@ export function initFarmVerbSite() {
       return;
     }
 
+    const hash = routeLink instanceof HTMLAnchorElement ? routeLink.hash : '';
+    if (hash === HOME_PLUGIN_CATALOG_HASH && (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)) {
+      return;
+    }
+
     event.preventDefault();
     switchTo(routeKey, {
+      hash,
       pluginSection: routeLink.dataset.pluginSection ? normalizePluginSectionKey(routeLink.dataset.pluginSection) : undefined
     });
   };
 
-  const onPopState = () => {
-    const { route, pluginSection } = getRouteStateFromLocation(window.location.pathname, window.location.search);
-    switchTo(route, { fromHistory: true, pluginSection });
+  const restoreLocation = () => {
+    const { pathname, search, hash } = window.location;
+    const { route, pluginSection } = getRouteStateFromLocation(pathname, search);
+    switchTo(route, { fromHistory: true, hash, pluginSection });
   };
 
   document.addEventListener('click', onDocumentClick, true);
-  window.addEventListener('popstate', onPopState);
-  const initialRouteState = getRouteStateFromLocation(window.location.pathname, window.location.search);
-  switchTo(initialRouteState.route, { fromHistory: true, pluginSection: initialRouteState.pluginSection });
+  window.addEventListener('popstate', restoreLocation);
+  restoreLocation();
 
   const homeCanvas = document.getElementById('home-canvas');
   const ambient = homeCanvas instanceof HTMLCanvasElement ? new HomeAmbient(homeCanvas, prefersReducedMotion) : null;
@@ -1166,7 +1203,7 @@ export function initFarmVerbSite() {
 
   return () => {
     document.removeEventListener('click', onDocumentClick, true);
-    window.removeEventListener('popstate', onPopState);
+    window.removeEventListener('popstate', restoreLocation);
 
     clearRouteTransition();
 

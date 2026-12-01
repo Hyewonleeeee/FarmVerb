@@ -1,4 +1,5 @@
 import {
+  HOME_PLUGIN_CATALOG_ID,
   type PluginSectionKey,
   type RouteKey,
   buildRouteHref
@@ -120,8 +121,8 @@ export const AUDIO_PLUGIN_NAVIGATION: readonly ProductNavigationCategory[] = [
       {
         id: 'all-audio-plugins',
         label: 'All Audio Plugins',
-        href: buildRouteHref('plugins'),
-        route: 'plugins',
+        href: `${buildRouteHref('home')}#${HOME_PLUGIN_CATALOG_ID}`,
+        route: 'home',
         kind: 'explore'
       }
     ]

@@ -1,5 +1,7 @@
 export type RouteKey = 'home' | 'instrument' | 'plugins' | 'sample-pack' | 'support';
 
+export const HOME_PLUGIN_CATALOG_ID = 'audio-plugins';
+
 export type ThemeKey = 'home' | 'nebula' | 'organic' | 'glitch';
 
 export type PluginSectionKey =
