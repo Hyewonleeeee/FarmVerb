@@ -741,6 +741,49 @@ img {
   filter: brightness(1.08) saturate(1.08) drop-shadow(0 6px 14px rgba(226, 242, 164, 0.34));
 }
 
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .farmverb-root:not(.bf-preview-root) .home-scroll {
+    z-index: auto;
+  }
+
+  :is(.crop-node, .fruit-node) {
+    transition: transform 240ms ease-out, opacity 650ms ease-out;
+  }
+
+  :is(.crop-3, .crop-7, .crop-13) {
+    --orchard-grow-origin: 50% 26%;
+  }
+
+  .crop-4 {
+    --orchard-grow-origin: 80% 90%;
+  }
+
+  :is(.crop-8, .crop-12) {
+    --orchard-grow-origin: 50% 90%;
+  }
+
+  .fruit-1 {
+    --orchard-grow-origin: 25% 38%;
+  }
+
+  :is(.crop-node, .fruit-node) :is(.crop, .fruit) {
+    pointer-events: none;
+    transform-origin: var(--orchard-grow-origin, center);
+    transition: scale 900ms ease-out, filter 220ms ease-out;
+  }
+
+  .farmverb-root:not(.bf-preview-root) :is(.crop-node, .fruit-node):hover:not(.is-dragging) {
+    --node-scale: 1;
+    animation-play-state: paused;
+    opacity: 0.82;
+  }
+
+  .farmverb-root:not(.bf-preview-root) :is(.crop-node, .fruit-node):hover:not(.is-dragging) :is(.crop, .fruit) {
+    scale: 4;
+    transition: scale 8s cubic-bezier(0.25, 0.2, 0.45, 1), filter 220ms ease-out;
+  }
+}
+
 .crop-1 {
   top: 20%;
   left: 29%;
